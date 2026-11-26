@@ -1,0 +1,94 @@
+{% extends "_base.html" %}
+{% block title %}{{ a.name }} in AI answers about {{ a.category }}{% endblock %}
+{% block description %}How often {{ a.name }} is named when buyers ask AI assistants about {{ a.category }}, compared with {{ v.top_competitor }}.{% endblock %}
+{% block body %}
+<p class="text-sm text-ink-3">AI visibility snapshot for {{ a.name }}, {{ month }}</p>
+<h1 class="mt-3 max-w-[24ch] text-[2.1rem] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-[2.7rem]">
+  {{ a.name }} is named in {{ mine }} of {{ n }} AI answers about {{ a.category }}. {{ v.top_competitor }} is named in {{ theirs }}.
+</h1>
+<p class="lede mt-4">We asked {{ engines_text }} the questions buyers ask before they contact a vendor, and recorded which companies each answer named.</p>
+
+<section class="panel mt-8 p-5 sm:p-6" aria-labelledby="grid-h">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 id="grid-h" class="h2">Every answer, one dot each</h2>
+    <div class="flex flex-wrap gap-4 text-xs text-ink-2">
+      <span class="chip"><span class="cell cell-you"></span>{{ a.name }} named</span>
+      <span class="chip"><span class="cell cell-them"></span>{{ v.top_competitor }} named</span>
+      <span class="chip"><span class="cell cell-none"></span>Neither</span>
+    </div>
+  </div>
+  <div class="relative mt-5 overflow-x-auto">
+    <table class="w-full min-w-[560px] text-[13.5px]">
+      <thead>
+        <tr class="text-xs text-ink-3">
+          <th class="py-2 pr-4 text-left font-medium">Buyer question</th>
+          {% for e in engines %}<th class="w-[92px] px-2 py-2 text-center font-medium">{{ e.label }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in grid %}
+        <tr class="border-t border-line">
+          <td class="py-2.5 pr-4 text-ink-2">{{ row.prompt }}</td>
+          {% for c in row.cells %}
+          <td class="px-2 py-2.5 text-center">
+            <span class="cell {% if c.you %}cell-you{% endif %} {% if c.them %}cell-them{% endif %} {% if not c.you and not c.them %}cell-none{% endif %}"
+                  title="{{ c.title }}"><span class="sr-only">{{ c.title }}</span></span>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-2">
+  <div>
+    <h2 class="h2">Who gets named in {{ a.category }}</h2>
+    <p class="lede mt-1 text-sm">Share of answers that name each company.</p>
+    <ul class="mt-5 space-y-2.5">
+      {% for b in board %}
+      <li class="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_44px] items-center gap-3">
+        <span class="truncate text-[13.5px] {% if b.domain == a.domain %}font-semibold text-ink{% else %}text-ink-2{% endif %}">{% if b.rank %}{{ b.rank }}. {% endif %}{{ b.name }}</span>
+        <div class="h-3.5"><div class="h-full rounded-r-[4px] {% if b.domain == a.domain %}bg-s1{% elif b.domain == v.top_competitor_domain %}bg-s2{% else %}bg-mute{% endif %}" style="width: {{ b.width }}%"></div></div>
+        <span class="text-right text-xs num">{{ b.pct }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h2 class="h2">What those answers cite</h2>
+    <p class="lede mt-1 text-sm">Where AI assistants pulled their facts from, across every {{ a.category }} answer.</p>
+    <ul class="mt-5 space-y-2.5">
+      {% for s in sources %}
+      <li class="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_44px] items-center gap-3">
+        <span class="text-[13.5px] text-ink-2">{{ s.kind | capitalize }}</span>
+        <div class="h-3.5"><div class="h-full rounded-r-[4px] bg-indigo/70" style="width: {{ s.width }}%"></div></div>
+        <span class="text-right text-xs num">{{ s.pct }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="mt-4 text-[13.5px] text-ink-2">{{ a.name }}'s own site was linked in {{ own_cited }} of answers. {{ v.top_competitor }}'s: {{ rival_cited }}.</p>
+  </div>
+</section>
+
+<section class="mt-12" aria-labelledby="next-h">
+  <h2 id="next-h" class="h2">Where we would start</h2>
+  <ol class="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
+    {% for r in recs %}
+    <li class="panel p-5">
+      <p class="text-sm font-semibold">{{ loop.index }}. {{ r.title }}</p>
+      <p class="mt-2 text-[13.5px] text-ink-2">{{ r.body }}</p>
+      {% if r.points %}<ul class="mt-3 space-y-1.5 text-[13px] text-ink">{% for it in r.points %}<li class="border-l-2 border-line pl-2.5">{{ it }}</li>{% endfor %}</ul>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="mt-12 rounded-[14px] bg-indigo-soft px-6 py-6">
+  <p class="max-w-[60ch] text-[15px]">Want the full answer set, including every response and source? Reply to the email this link came in, and I'll walk you through it in 20 minutes.</p>
+</section>
+{% endblock %}
+{% block footer %}
+Method: {{ n_prompts }} buyer questions asked to {{ engines | length }} AI assistants ({{ n }} answers that could name {{ a.name }}). A company counts as named when its name appears in the answer; questions that name a company themselves are not counted for that company. Snapshot generated {{ generated }}. Demo data: every company on this page is fictional.
+{% endblock %}

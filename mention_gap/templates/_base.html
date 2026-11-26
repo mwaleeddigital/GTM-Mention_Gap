@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+<style>{{ css | safe }}</style>
+</head>
+<body>
+<main class="mx-auto max-w-[980px] px-5 py-10 sm:px-8 sm:py-14">
+{% block body %}{% endblock %}
+<footer class="mt-14 border-t border-line pt-5 text-[13px] text-ink-3 max-w-[72ch]">
+  {% block footer %}{% endblock %}
+</footer>
+</main>
+</body>
+</html>

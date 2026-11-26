@@ -1,0 +1,21 @@
+[project]
+name = "mention-gap"
+version = "0.1.0"
+description = "Outbound engine for an AI search company: audits how often prospects are named in AI answers, qualifies and tiers accounts, runs ABM plays built on each account's gap, and measures pipeline and meeting-to-opportunity conversion."
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31", "PyYAML>=6.0", "Jinja2>=3.1", "python-dotenv>=1.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+mention-gap = "mention_gap.cli:main"
+
+[tool.setuptools.package-data]
+mention_gap = ["templates/*.html"]
+
+[tool.setuptools.packages.find]
+include = ["mention_gap*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

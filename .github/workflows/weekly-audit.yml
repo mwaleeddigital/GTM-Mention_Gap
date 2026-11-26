@@ -1,0 +1,22 @@
+name: Weekly audit and plays
+# Monday morning: re-ask every buyer question, re-rank accounts, rebuild plays, assets and dashboard.
+# Set OPENAI_API_KEY / PERPLEXITY_API_KEY / ANTHROPIC_API_KEY as repository secrets to audit live engines.
+on:
+  schedule: [{ cron: "17 5 * * 1" }]
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m mention_gap.cli status
+      - run: python -m mention_gap.cli demo
+      - uses: actions/upload-artifact@v4
+        with: { name: weekly-${{ github.run_id }}, path: output/ }

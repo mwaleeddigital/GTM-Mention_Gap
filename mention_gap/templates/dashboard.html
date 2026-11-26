@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mention Gap</title>
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("mg-theme"); } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  })();
+</script>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<script type="application/json" id="dashboard-data">__DATA__</script>
+<div class="glow" aria-hidden="true"></div>
+
+<div x-data="dashboard()" x-cloak class="relative z-[1]">
+
+  <!-- Floating nav -->
+  <div class="sticky top-3 z-20 px-3 sm:top-5">
+    <nav class="mx-auto flex w-full max-w-[640px] items-center justify-between gap-2 rounded-full px-2 py-1.5 backdrop-blur-xl" style="background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: 0 0 0 1px var(--hair), var(--shadow)" aria-label="Sections">
+      <a href="#top" class="flex items-center gap-2 rounded-full py-1 pl-1 pr-3">
+        <span class="grid size-7 place-items-center rounded-full bg-ink text-page"><i data-lucide="crosshair" class="size-[15px]"></i></span>
+        <span class="text-[13.5px] font-medium tracking-[-0.02em]">Mention Gap</span>
+      </a>
+      <div class="hidden items-center gap-0.5 text-[13px] text-ink-2 sm:flex">
+        <template x-for="s in sections" :key="s.id">
+          <a :href="`#${s.id}`" class="rounded-full px-3 py-1.5 transition-colors duration-300 hover:bg-sunk hover:text-ink" x-text="s.label"></a>
+        </template>
+      </div>
+      <button @click="toggleTheme()" class="grid size-8 place-items-center rounded-full text-ink-2 transition-colors duration-300 hover:bg-sunk" :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+        <i :data-lucide="theme === 'dark' ? 'sun' : 'moon'" class="size-4"></i>
+      </button>
+    </nav>
+  </div>
+
+  <main id="top" class="mx-auto max-w-[1200px] px-4 pb-24 pt-14 sm:px-8 sm:pt-20">
+
+    <!-- Intro -->
+    <header class="rise max-w-[760px]">
+      <span class="pill"><span class="size-1.5 rounded-full bg-good"></span><span x-text="d.badge"></span></span>
+      <h1 class="mt-5 text-[2.1rem] font-medium leading-[1.08] tracking-[-0.045em] sm:text-[3rem]" x-text="d.title"></h1>
+      <p class="lede mt-4 text-[15px] leading-relaxed" x-text="d.subhead"></p>
+    </header>
+
+    <!-- Bento -->
+    <section class="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-12" aria-label="Overview">
+      <!-- Gap map -->
+      <div class="shell rise lg:col-span-8" style="animation-delay:80ms">
+        <div class="core h-full p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="h2" x-text="view === 'top' ? 'The gap behind each top account' : 'Where every qualified account stands'"></h2>
+              <p class="mt-1 max-w-[54ch] text-[13px] text-ink-3" x-show="view === 'top'">How often AI answers name the account, against its strongest competitor. The longer the line, the stronger the opening line of the outreach.</p>
+              <p class="mt-1 max-w-[54ch] text-[13px] text-ink-3" x-show="view !== 'top'">Each dot is a qualified account. Above the dashed line, a competitor is named more often than the account is. Dot size is deal size.</p>
+            </div>
+            <div class="seg" role="group" aria-label="View">
+              <button :aria-pressed="view === 'top'" @click="setView('top')">Top 20</button>
+              <button :aria-pressed="view === 'all'" @click="setView('all')">All</button>
+              <button :aria-pressed="view === 'table'" @click="setView('table')">Table</button>
+            </div>
+          </div>
+
+          <!-- Top 20: one row per account, own coverage dot to competitor ring -->
+          <div x-show="view === 'top'" class="mt-5">
+            <div class="flex flex-wrap gap-2">
+              <span class="pill"><span class="size-2.5 rounded-full bg-s1"></span>Account named</span>
+              <span class="pill"><span class="size-2.5 rounded-full" style="box-shadow: inset 0 0 0 2px var(--series-2)"></span>Top competitor named</span>
+            </div>
+            <div class="mt-4 grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_44px] items-end gap-x-4 pb-2 text-[11px] text-ink-3 sm:grid-cols-[minmax(0,150px)_minmax(0,1fr)_56px]">
+              <span>Account</span>
+              <div class="relative h-4">
+                <template x-for="t in topTicks" :key="t">
+                  <span class="absolute -translate-x-1/2 num" :style="`left:${(t / topMax) * 100}%`" x-text="`${t}%`"></span>
+                </template>
+              </div>
+              <span class="text-right">Gap</span>
+            </div>
+            <ul class="relative">
+              <template x-for="a in top" :key="a.name">
+                <li class="group grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_44px] items-center gap-x-4 rounded-[10px] py-[7px] transition-colors duration-300 hover:bg-[var(--shell)] sm:grid-cols-[minmax(0,150px)_minmax(0,1fr)_56px]"
+                    :title="`${a.name} (${a.category}): named in ${pct(a.coverage)} of answers. ${a.rival_name}: ${pct(a.rival)}.`">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="size-1.5 shrink-0 rounded-full" :style="`background:var(${tiers[a.tier][1]})`"></span>
+                    <span class="truncate text-[13px]" x-text="a.name"></span>
+                  </span>
+                  <div class="relative h-3">
+                    <template x-for="t in topTicks" :key="t">
+                      <span class="absolute inset-y-[-7px] w-px" :style="`left:${(t / topMax) * 100}%; background:var(--hair)`"></span>
+                    </template>
+                    <span class="absolute top-1/2 h-[2px] -translate-y-1/2 rounded-full"
+                          :style="`left:${x(a.coverage)}%; width:${x(a.rival) - x(a.coverage)}%; background: linear-gradient(90deg, var(--series-1), var(--series-2)); opacity:.5`"></span>
+                    <span class="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-s1"
+                          :style="`left:${x(a.coverage)}%; box-shadow: 0 0 0 2px var(--panel)`"></span>
+                    <span class="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                          :style="`left:${x(a.rival)}%; background:var(--panel); box-shadow: inset 0 0 0 2px var(--series-2)`"></span>
+                  </div>
+                  <span class="text-right text-[12.5px] font-medium num" x-text="`+${Math.round((a.rival - a.coverage) * 100)}`"></span>
+                </li>
+              </template>
+            </ul>
+            <p class="mt-3 text-[12px] text-ink-3">Gap is in percentage points. The small dot before each name is the account's tier.</p>
+          </div>
+
+          <!-- All accounts scatter -->
+          <div x-show="view === 'all'" class="mt-4">
+            <div class="flex flex-wrap gap-2">
+              <template x-for="(t, key) in tiers" :key="key">
+                <span class="pill"><span class="size-2 rounded-full" :style="`background:var(${t[1]})`"></span><span x-text="`${t[0]}`"></span><span class="text-ink-3 num" x-text="d.tier_counts[key]"></span></span>
+              </template>
+            </div>
+            <div x-ref="map" class="mt-2 h-[380px] w-full sm:h-[460px] lg:h-[700px]" role="img" aria-label="Scatter of accounts by own and competitor AI mention coverage"></div>
+          </div>
+
+          <div x-show="view === 'table'" class="mt-4 max-h-[520px] overflow-auto">
+            <table class="tbl">
+              <thead class="sticky top-0" style="background:var(--panel)"><tr><th>Account</th><th>Tier</th><th class="r">Named in</th><th>Top competitor</th><th class="r">Named in</th><th class="r">Deal size</th></tr></thead>
+              <tbody>
+                <template x-for="a in d.map" :key="a.name">
+                  <tr><td class="font-medium" x-text="a.name"></td><td class="text-ink-2" x-text="tiers[a.tier][0]"></td><td class="r" x-text="pct(a.coverage)"></td><td class="text-ink-2" x-text="a.rival_name"></td><td class="r" x-text="pct(a.rival)"></td><td class="r" x-text="usd(a.acv)"></td></tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4 lg:col-span-4">
+      <!-- Pipeline -->
+      <div class="shell rise" style="animation-delay:160ms">
+        <div class="core h-full p-5 sm:p-6">
+          <p class="label">Outbound pipeline, best group</p>
+          <div class="mt-2 flex items-center gap-2.5">
+            <p class="text-[2.6rem] font-medium leading-none tracking-[-0.05em] num" x-text="usd(d.hero.pipeline)"></p>
+            <span x-html="delta(`${d.hero.per100_lift}%`)"></span>
+          </div>
+          <p class="mt-2 text-[13px] text-ink-3" x-text="`From ${d.hero.accounts} accounts. Badge: pipeline per 100 accounts against a plain list.`"></p>
+          <p class="label mt-6">Pipeline per 100 accounts</p>
+          <div class="mt-10" x-html="pillBars(d.hero.per100.map((r) => ({label: r.short, value: r.value})), {highlight: 2, fmt: (v) => usd(v), height: 150, axis: false})"></div>
+        </div>
+      </div>
+
+      <!-- Meeting to opportunity -->
+      <div class="shell rise" style="animation-delay:240ms">
+        <div class="core p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <p class="label">Meeting to opportunity</p>
+            <span class="pill num" x-text="`${d.hero.opps} of ${d.hero.meetings}`"></span>
+          </div>
+          <div class="relative mx-auto mt-3 max-w-[260px]">
+            <div x-html="gauge(d.hero.m2o)"></div>
+            <p class="absolute inset-x-0 bottom-0 text-center text-[2.2rem] font-medium leading-none tracking-[-0.05em] num" x-text="pct(d.hero.m2o)"></p>
+          </div>
+          <p class="mt-2 text-center text-[12px] text-ink-3">of meetings became opportunities</p>
+          <p class="mt-4 flex items-center justify-between rounded-[12px] px-3.5 py-2.5 text-[12.5px] text-ink-2" style="background:var(--shell)">
+            <span>A plain database list converted</span><span class="font-medium num" x-text="pct(d.hero.m2o_list)"></span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="shell rise flex-1" style="animation-delay:320ms">
+        <dl class="core grid h-full grid-cols-2">
+          <template x-for="(s, i) in d.strip" :key="s.label">
+            <div class="flex flex-col justify-center px-5 py-4" :style="`box-shadow: ${i % 2 ? 'inset 1px 0 0 var(--hair)' : 'none'}${i > 1 ? ', inset 0 1px 0 var(--hair)' : ''}`">
+              <dt class="label" x-text="s.label"></dt>
+              <dd class="mt-1 text-[1.35rem] font-medium tracking-[-0.03em] num" x-text="s.value"></dd>
+            </div>
+          </template>
+        </dl>
+      </div>
+      </div>
+    </section>
+
+    <!-- Campaign test -->
+    <section id="test" class="mt-24 scroll-mt-24" aria-labelledby="test-h">
+      <div class="max-w-[680px]">
+        <h2 id="test-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">What each change did</h2>
+        <p class="lede mt-2">Three groups got the same three-step sequence. Only the list and the message changed, so each step can be read on its own.</p>
+      </div>
+      <ol class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <template x-for="(a, i) in d.arms" :key="a.arm">
+          <li class="shell">
+            <div class="core h-full p-5">
+              <div class="flex items-center justify-between">
+                <span class="grid size-6 place-items-center rounded-full text-[12px] font-medium" :class="i === 2 ? 'bg-accent text-page' : 'bg-sunk text-ink-2'" x-text="i + 1"></span>
+                <span class="text-[12px] text-ink-3 num" x-text="`${a.accounts} accounts`"></span>
+              </div>
+              <p class="mt-4 text-[14px] font-medium" x-text="a.label"></p>
+              <dl class="mt-5 grid grid-cols-2 gap-4">
+                <div><dt class="label">Took a meeting</dt><dd class="mt-1 text-[1.5rem] font-medium tracking-[-0.03em] num" x-text="pct(a.meeting_rate, 1)"></dd></div>
+                <div><dt class="label">Became opportunity</dt><dd class="mt-1 text-[1.5rem] font-medium tracking-[-0.03em] num" x-text="pct(a.meeting_to_opp)"></dd></div>
+              </dl>
+              <div class="mt-5 flex items-baseline justify-between pt-4 text-[13px]" style="box-shadow: inset 0 1px 0 var(--hair)">
+                <span class="text-ink-3">Pipeline per 100 accounts</span><span class="font-medium num" x-text="usd(a.pipeline_per_100)"></span>
+              </div>
+            </div>
+          </li>
+        </template>
+      </ol>
+      <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <template x-for="t in d.tests" :key="t.title">
+          <div class="panel flex gap-3 p-5">
+            <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="t.significant ? 'bg-good' : 'bg-mute'"></span>
+            <div>
+              <p class="text-[13.5px] font-medium" x-text="t.title"></p>
+              <p class="mt-1 text-[13px] leading-relaxed text-ink-2" x-text="t.body"></p>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="panel p-6">
+          <h3 class="h2">Meetings by channel</h3>
+          <p class="mt-1 text-[13px] text-ink-3">Share that became an opportunity, groups 2 and 3.</p>
+          <ul class="mt-6 space-y-5">
+            <template x-for="r in d.channels" :key="r.k">
+              <li>
+                <div class="flex items-center justify-between text-[13px]">
+                  <span class="flex items-center gap-2 text-ink-2"><i :data-lucide="d.channel_icons[r.k] || 'mail'" class="size-4 text-ink-3"></i><span x-text="d.channel_labels[r.k] || r.k"></span></span>
+                  <span class="num"><span class="font-medium" x-text="pct(r.meeting_to_opp)"></span> <span class="text-ink-3" x-text="`of ${r.meetings}`"></span></span>
+                </div>
+                <div class="track mt-2"><div class="bar bg-s1" :style="`width:${r.meeting_to_opp * 100}%`"></div></div>
+              </li>
+            </template>
+          </ul>
+          <p class="mt-6 rounded-[12px] px-4 py-3 text-[12.5px] leading-relaxed text-ink-3" style="background:var(--shell)">Workshop and founder-video meetings only come from the 1:few and 1:1 tiers, so their counts are small. Read them as early signals, not results.</p>
+        </div>
+        <div class="panel p-6">
+          <h3 class="h2">Pipeline by buying trigger</h3>
+          <p class="mt-1 text-[13px] text-ink-3">Group 3, by each account's strongest recent trigger.</p>
+          <ul class="mt-6 space-y-5">
+            <template x-for="r in d.triggers" :key="r.k">
+              <li>
+                <div class="flex items-center justify-between text-[13px]">
+                  <span class="text-ink-2" x-text="d.trigger_labels[r.k] || r.k"></span>
+                  <span class="num"><span class="font-medium" x-text="usd(r.pipeline)"></span> <span class="text-ink-3" x-text="`${r.opps} opp${r.opps === 1 ? '' : 's'}`"></span></span>
+                </div>
+                <div class="track mt-2"><div class="bar bg-s1" :style="`width:${w(r.pipeline, d.trigger_max)}%`"></div></div>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1:1 accounts -->
+    <section id="plays" class="mt-24 scroll-mt-24" aria-labelledby="plays-h">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="max-w-[680px]">
+          <h2 id="plays-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">This week's 1:1 accounts</h2>
+          <p class="lede mt-2">Each gets a snapshot page of its own, a 90-second founder video built on it, and a LinkedIn and email sequence.</p>
+        </div>
+      </div>
+      <div class="shell mt-8">
+        <div class="core overflow-x-auto">
+          <table class="tbl min-w-[860px]">
+            <thead><tr><th>Account</th><th class="r">Named in</th><th>Behind</th><th>Reason to reach out now</th><th class="r">Priority</th><th></th></tr></thead>
+            <tbody>
+              <template x-for="a in d.one_to_one" :key="a.domain">
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-3">
+                      <span class="grid size-8 shrink-0 place-items-center rounded-[10px] bg-sunk text-[12px] font-medium text-ink-2" x-text="a.name.slice(0, 2)"></span>
+                      <div><p class="font-medium" x-text="a.name"></p><p class="text-[12px] text-ink-3" x-text="a.category"></p></div>
+                    </div>
+                  </td>
+                  <td class="r" x-text="pct(a.coverage)"></td>
+                  <td class="whitespace-nowrap"><span x-text="a.top_competitor"></span> <span class="text-ink-3 num" x-text="`+${Math.round(a.gap)} pts`"></span></td>
+                  <td class="min-w-[230px] text-ink-2" x-text="a.trigger_detail || 'Gap only, no recent trigger'"></td>
+                  <td class="r" x-text="Math.round(a.priority)"></td>
+                  <td class="text-right">
+                    <a :href="a.snapshot" target="_blank" rel="noopener" class="group inline-flex items-center gap-2 rounded-full py-1 pl-3 pr-1 text-[12.5px] font-medium text-ink transition-transform duration-300 active:scale-[0.98]" style="box-shadow: 0 0 0 1px var(--hair-strong)">
+                      Snapshot
+                      <span class="grid size-6 place-items-center rounded-full bg-sunk transition-transform duration-500 group-hover:-translate-y-px group-hover:translate-x-0.5" style="transition-timing-function: var(--ease)"><i data-lucide="arrow-up-right" class="size-3.5"></i></span>
+                    </a>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Email preview -->
+      <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div class="shell lg:col-span-8">
+          <article class="core p-6">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="h2">First email</h3>
+              <button @click="copy(d.sample_email.subject + '\n\n' + d.sample_email.body, 'email')" class="pill transition-colors duration-300 hover:text-ink">
+                <i :data-lucide="copied === 'email' ? 'check' : 'copy'" class="size-3.5"></i><span x-text="copied === 'email' ? 'Copied' : 'Copy'"></span>
+              </button>
+            </div>
+            <dl class="mt-5 space-y-2 text-[13px]">
+              <div class="flex gap-3"><dt class="w-16 text-ink-3">To</dt><dd x-text="`Head of Marketing, ${d.sample_email.account}`"></dd></div>
+              <div class="flex gap-3 pb-4" style="box-shadow: inset 0 -1px 0 var(--hair)"><dt class="w-16 text-ink-3">Subject</dt><dd class="font-medium" x-text="d.sample_email.subject"></dd></div>
+            </dl>
+            <p class="mt-4 max-w-[70ch] whitespace-pre-line text-[13.5px] leading-[1.7] text-ink-2" x-text="d.sample_email.body"></p>
+          </article>
+        </div>
+        <div class="flex flex-col gap-4 lg:col-span-4">
+          <template x-for="p in d.plays" :key="p.tier">
+            <div class="panel flex-1 p-5">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-[13.5px] font-medium"><span class="size-2 rounded-full" :style="`background:var(${tiers[p.tier][1]})`"></span><span x-text="`${p.name} play`"></span></span>
+                <span class="text-[12px] text-ink-3 num" x-text="`${p.accounts} accounts`"></span>
+              </div>
+              <p class="mt-2 text-[13px] leading-relaxed text-ink-2" x-text="p.body"></p>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content -->
+    <section id="content" class="mt-24 scroll-mt-24" aria-labelledby="content-h">
+      <div class="max-w-[680px]">
+        <h2 id="content-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">Content from the audit</h2>
+        <p class="lede mt-2">The same answer set becomes LinkedIn posts, a workshop and one public index page per category.</p>
+      </div>
+      <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <template x-for="(p, i) in d.posts" :key="p.title">
+          <article class="panel flex flex-col p-6">
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="text-[14px] font-medium" x-text="p.title"></h3>
+              <button @click="copy(p.body, 'post' + i)" class="pill shrink-0 transition-colors duration-300 hover:text-ink">
+                <i :data-lucide="copied === 'post' + i ? 'check' : 'copy'" class="size-3.5"></i><span x-text="copied === 'post' + i ? 'Copied' : 'Copy'"></span>
+              </button>
+            </div>
+            <p class="mt-3 whitespace-pre-line text-[13.5px] leading-[1.7] text-ink-2" x-text="p.body"></p>
+          </article>
+        </template>
+      </div>
+      <div class="panel mt-4 p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="h2">Assistants disagree on who leads</h3>
+            <p class="mt-1 max-w-[60ch] text-[13px] text-ink-3">How often each assistant names the category leader (the company named most overall). Hover a cell for the leader's name. Tracking one assistant would give a different answer than tracking four.</p>
+          </div>
+          <div class="flex flex-wrap gap-3" x-html="heatLegend(d.heat.legend)"></div>
+        </div>
+        <div class="mt-6 overflow-x-auto">
+          <div class="min-w-[520px] [--heat-label:190px]" x-html="heatmap(d.heat.rows, d.heat.cols, d.heat.cells, {levels: d.heat.levels, fmt: (v) => pct(v), title: (r) => ` (${d.heat.leaders[r]})`})"></div>
+        </div>
+      </div>
+      <div class="panel mt-4 p-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="h2">AI Visibility Index pages</h3>
+          <p class="text-[12.5px] text-ink-3">Share of companies named in fewer than 1 in 10 answers</p>
+        </div>
+        <ul class="mt-5 grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+          <template x-for="c in d.index_pages" :key="c.category">
+            <li>
+              <a :href="c.href" target="_blank" rel="noopener" class="group flex items-center justify-between gap-3 rounded-[10px] px-2 py-2 -mx-2 text-[13.5px] transition-colors duration-300 hover:bg-sunk">
+                <span class="text-ink-2 group-hover:text-ink" x-text="c.category"></span>
+                <span class="flex items-center gap-2 text-ink-3 num"><span x-text="pct(c.invisible)"></span><i data-lucide="arrow-up-right" class="size-3.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100"></i></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Qualification -->
+    <section id="qualify" class="mt-24 scroll-mt-24" aria-labelledby="q-h">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+          <h2 id="q-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">Who doesn't get a meeting</h2>
+          <p class="lede mt-2" x-text="d.qualify_note"></p>
+        </div>
+        <div class="panel p-6 lg:col-span-7">
+          <ul class="space-y-5">
+            <template x-for="r in d.disqualified" :key="r.reason">
+              <li>
+                <div class="flex items-center justify-between text-[13px]"><span class="text-ink-2" x-text="r.reason"></span><span class="font-medium num" x-text="r.n"></span></div>
+                <div class="track mt-2"><div class="bar bg-ink-3/50" :style="`width:${w(r.n, d.accounts_total)}%`"></div></div>
+              </li>
+            </template>
+          </ul>
+          <p class="mt-5 text-[12.5px] text-ink-3" x-text="`Bars are out of all ${d.accounts_total} accounts in the market.`"></p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-24 flex flex-wrap items-center justify-between gap-3 pt-6 text-[12.5px] text-ink-3" style="box-shadow: inset 0 1px 0 var(--hair)">
+      <span x-text="`Built ${d.generated}. Simulated market; every company and result is fictional.`"></span>
+      <span>Full lists in <code class="rounded-md bg-sunk px-1.5 py-0.5">output/abm_plays.csv</code></span>
+    </footer>
+  </main>
+</div>
+
+<script>/*__JS__*/</script>
+</body>
+</html>

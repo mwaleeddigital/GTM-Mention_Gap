@@ -1,0 +1,42 @@
+# Who Reach sells to, and what makes an account worth a founder's time.
+# Taken from Reach's public positioning: growth-stage companies past $5M ARR in
+# B2B software, fintech, commerce, marketplaces and services, with a CMS someone
+# can publish to and a budget of at least $8K a month.
+
+segments: [b2b_saas, fintech, commerce, marketplace, services]
+
+qualify:
+  min_revenue_musd: 5          # below this: pre-scale, budget unlikely
+  needs_cms: true              # Reach publishes pages; someone must own the CMS
+  exclude_stages: [pre_seed, seed]
+
+plans:                         # used to value an opportunity (annual contract value)
+  core:     { monthly: 8000,  min_revenue_musd: 5 }
+  hardcore: { monthly: 15000, min_revenue_musd: 30 }
+
+# How much a missing answer hurts: the gap to the strongest competitor in the
+# account's own category, in percentage points of AI mention coverage.
+pain:
+  points_per_gap_pt: 0.8       # 40-point gap -> 32 points
+  max: 40
+
+fit:
+  revenue_bands:               # [min $M, max $M, points]
+    - [5, 15, 15]
+    - [15, 60, 25]
+    - [60, 300, 20]
+    - [300, 100000, 8]
+  has_content_team: 10
+
+triggers:                      # type: [points, half-life days]
+  hiring_seo_or_content: [20, 45]
+  organic_traffic_drop: [20, 60]
+  competitor_comparison_pages: [15, 60]
+  new_cmo_or_vp_marketing: [18, 120]
+  raised_funding: [10, 120]
+  category_launch: [12, 90]
+
+tiers:                         # by priority rank after qualification
+  one_to_one: 15               # top N: bespoke snapshot page, founder video, LinkedIn + email
+  one_to_few: 60               # next N: category index + workshop invite + LinkedIn + email
+                               # everyone else qualified: one-to-many email sequence

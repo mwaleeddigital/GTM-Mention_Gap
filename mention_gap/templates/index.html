@@ -1,0 +1,59 @@
+{% extends "_base.html" %}
+{% block title %}AI Visibility Index: {{ s.category }}, {{ month }}{% endblock %}
+{% block description %}Which {{ s.category }} companies AI assistants name when buyers ask for recommendations, and which sources they cite.{% endblock %}
+{% block body %}
+<p class="text-sm text-ink-3">AI Visibility Index, {{ month }}</p>
+<h1 class="mt-3 max-w-[22ch] text-[2.1rem] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-[2.7rem]">
+  In {{ s.category }}, {{ invisible }} of companies are named in fewer than 1 in 10 AI answers.
+</h1>
+<p class="lede mt-4">We asked {{ engines_text }} {{ s.prompts }} questions that {{ persona }} ask when shortlisting {{ s.category }} vendors, {{ s.answers }} answers in all, and recorded every company named and every source cited.</p>
+
+<dl class="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-[14px] border border-line bg-line sm:grid-cols-3">
+  <div class="bg-panel p-5"><dt class="text-[13px] text-ink-3">Companies tracked</dt><dd class="mt-1 text-[1.9rem] font-semibold num">{{ s.brands }}</dd></div>
+  <div class="bg-panel p-5"><dt class="text-[13px] text-ink-3">Share of mentions going to the top three</dt><dd class="mt-1 text-[1.9rem] font-semibold num">{{ top3 }}</dd></div>
+  <div class="bg-panel p-5"><dt class="text-[13px] text-ink-3">How often the median company is named</dt><dd class="mt-1 text-[1.9rem] font-semibold num">{{ median }}</dd></div>
+</dl>
+
+<section class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-[1.3fr_1fr]">
+  <div>
+    <h2 class="h2">The companies AI names most</h2>
+    <div class="panel mt-4 overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Rank</th><th>Company</th><th class="r">Named in</th><th class="r">Own site cited in</th></tr></thead>
+        <tbody>
+          {% for l in s.leaders %}
+          <tr><td class="num text-ink-3">{{ loop.index }}</td><td class="font-medium">{{ l.name }}</td><td class="r">{{ "%.0f" | format(l.coverage * 100) }}%</td><td class="r">{{ "%.0f" | format(l.cited_rate * 100) }}%</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <h2 class="h2">What the answers cite</h2>
+    <ul class="mt-5 space-y-2.5">
+      {% for x in sources %}
+      <li class="grid grid-cols-[minmax(0,110px)_minmax(0,1fr)_40px] items-center gap-3">
+        <span class="text-[13.5px] text-ink-2">{{ x.kind | capitalize }}</span>
+        <div class="h-3.5"><div class="h-full rounded-r-[4px] bg-indigo/70" style="width: {{ x.width }}%"></div></div>
+        <span class="text-right text-xs num">{{ x.pct }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="mt-4 text-[13.5px] text-ink-2">Most citations point away from vendor sites. Review profiles, community threads and trade publications shape the answer as much as your own pages do.</p>
+  </div>
+</section>
+
+<section class="mt-12">
+  <h2 class="h2">The questions we asked</h2>
+  <ul class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-2 text-[13.5px] text-ink-2 sm:grid-cols-2">
+    {% for p in prompts %}<li class="border-l-2 border-line pl-3">{{ p }}</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="mt-12 rounded-[14px] bg-indigo-soft px-6 py-6">
+  <p class="max-w-[60ch] text-[15px]">Want to see your own company's numbers, answer by answer? Reply to the email or workshop invite that brought you here and we'll send your snapshot within two working days.</p>
+</section>
+{% endblock %}
+{% block footer %}
+Method: each question was asked once per assistant. A company counts as named when its name appears in the answer; questions that name a company are not counted for that company. Published {{ generated }}. Demo data: every company on this page is fictional.
+{% endblock %}
